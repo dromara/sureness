@@ -31,20 +31,9 @@ public class DigestProcessor extends BaseProcessor {
     private static final String DEFAULT_REALM = "sureness_realm";
     private static final String DEFAULT_QOP = "auth";
     private static final String HEX_LOOKUP = "0123456789abcdef";
-    private static MessageDigest md5Digest;
-    private static String realm;
-    private static String qop;
+    private static String realm = DEFAULT_REALM;
+    private static String qop = DEFAULT_QOP;
     private SurenessAccountProvider accountProvider;
-
-    static {
-        try {
-            md5Digest = MessageDigest.getInstance("MD5");
-            realm = DEFAULT_REALM;
-            qop = DEFAULT_QOP;
-        } catch (NoSuchAlgorithmException e) {
-            logger.error(e.getMessage(), e);
-        }
-    }
 
     @Override
     public boolean canSupportSubjectClass(Class<?> var) {
@@ -113,9 +102,13 @@ public class DigestProcessor extends BaseProcessor {
                 stringBuilder.append(':').append(str);
             }
         }
-        md5Digest.reset();
-        md5Digest.update(stringBuilder.toString().getBytes(StandardCharsets.UTF_8));
-        return bytesToHexString(md5Digest.digest());
+        MessageDigest md5Digest;
+        try {
+            md5Digest = MessageDigest.getInstance("MD5");
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException("MD5 algorithm is not available", e);
+        }
+        return bytesToHexString(md5Digest.digest(stringBuilder.toString().getBytes(StandardCharsets.UTF_8)));
     }
 
     private static String bytesToHexString(byte[] bytes) {
