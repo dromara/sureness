@@ -139,12 +139,14 @@ public class TirePathTree {
         }
         path = PATH_SPLIT_PATTERN.matcher(path).replaceAll("/");
         path = path.substring(1).toLowerCase();
-        String[] tmp = path.split("===");
-        if (tmp.length != PATH_NODE_NUM_2) {
+        // Split on the LAST "===" so literal "===" inside request path variables
+        // cannot break parsing and return null (bypassing role checks).
+        int separatorIndex = path.lastIndexOf("===");
+        if (separatorIndex <= 0 || separatorIndex + PATH_NODE_NUM_3 >= path.length()) {
             return null;
         }
-        String[] urlPac = tmp[0].split("/");
-        String method = tmp[1];
+        String[] urlPac = path.substring(0, separatorIndex).split("/");
+        String method = path.substring(separatorIndex + PATH_NODE_NUM_3);
 
         // Pattern matching   * **
         Node current = root;

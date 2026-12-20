@@ -146,4 +146,26 @@ public class TirePathTreeTest {
         assertEquals("[role2]", root.searchPathFilterRoles("/api/v6/book===post"));
 
     }
+
+    @Test
+    public void searchPathFilterRolesWithDelimiterInPath() {
+        TirePathTree tree = new TirePathTree();
+        Set<String> paths = new LinkedHashSet<>();
+        paths.add("/api/v1/source2/*/*===get===[role2]");
+        paths.add("/api/v5/**===put===[role6]");
+        tree.buildTree(paths);
+
+        // Literal "===" inside path variables must not bypass role lookup (issue #191)
+        assertEquals("[role2]", tree.searchPathFilterRoles("/api/v1/source2/===/1===get"));
+        assertEquals("[role2]", tree.searchPathFilterRoles("/api/v1/source2/===/===get"));
+        assertEquals("[role2]", tree.searchPathFilterRoles("/api/v1/source2/====/1===get"));
+        assertEquals("[role2]", tree.searchPathFilterRoles("/api/v1/source2/abc/1======get"));
+        assertEquals("[role2]", tree.searchPathFilterRoles("/api/v1/source2/===exclude/1===get"));
+        assertEquals("[role6]", tree.searchPathFilterRoles("/api/v5/===/foo===put"));
+
+        // Malformed inputs without a valid path + method pair still return null
+        assertNull(tree.searchPathFilterRoles("/api/v1/source2/1"));
+        assertNull(tree.searchPathFilterRoles("===get"));
+        assertNull(tree.searchPathFilterRoles("/api/v1/source2/1==="));
+    }
 }
